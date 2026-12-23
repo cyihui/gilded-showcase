@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>黄金橱窗 · The Gilded Showcase</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #050b10; color: #efcf99 }
+    canvas { display: block; outline: none; touch-action: none }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center;
+      background: radial-gradient(ellipse at 50% 58%, #152932, #050b10 72%); text-align: center }
+    h1 { margin: 0; font: 500 clamp(32px, 5vw, 62px) "Songti SC", SimSun, serif; letter-spacing: .14em }
+    small { margin: 12px 0 38px; font: 13px Georgia, serif; letter-spacing: .27em }
+    progress { width: min(58vw, 320px); height: 3px; border: none; background: #334046; accent-color: #eaca93 }
+    progress::-webkit-progress-bar { background: #334046 }
+    progress::-webkit-progress-value { background: #eaca93 }
+    p, button { font: 15px system-ui, sans-serif; color: #deceb4 }
+    button { border: 1px solid #a17e48; padding: 8px 24px; background: #07141a; cursor: pointer }
+  </style>
+  <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="黄金橱窗游戏，回车开始，Esc 暂停"></canvas>
+  <div id="loading" role="status">
+    <h1>黄金橱窗</h1>
+    <small>THE GILDED SHOWCASE</small>
+    <progress aria-label="资源加载进度"></progress>
+    <p id="message">正在装配发条…</p>
+    <button hidden onclick="location.reload()">重新加载</button>
+    <noscript>请在浏览器中启用 JavaScript。</noscript>
+  </div>
+  <script src="index.js"></script>
+  <script>
+    const loading = document.getElementById('loading');
+    const bar = loading.querySelector('progress');
+    const message = document.getElementById('message');
+    function failed(error) {
+      console.error(error);
+      bar.hidden = true;
+      message.textContent = location.protocol === 'file:'
+        ? '请通过本地 HTTP 服务打开游戏。'
+        : '游戏加载失败，请检查连接并确认浏览器已启用 WebGL 2。';
+      loading.querySelector('button').hidden = false;
+    }
+    (async () => {
+      const missing = Engine.getMissingFeatures({threads: false});
+      if (missing.length) throw new Error(missing.join(', '));
+      const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20810180,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+      await engine.startGame({
+        onProgress(loaded, total) {
+          if (total > 0) {
+            bar.max = total;
+            bar.value = loaded;
+            message.textContent = loaded < total ? '正在加载  ' + Math.floor(100 * loaded / total) + '%' : '正在装配发条…';
+          }
+        }
+      });
+      loading.remove();
+      document.getElementById('canvas').focus();
+    })().catch(failed);
+  </script>
+</body>
+</html>
+
