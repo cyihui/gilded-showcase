@@ -2,10 +2,17 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#050b10">
   <title>黄金橱窗 · The Gilded Showcase</title>
   <style>
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #050b10; color: #efcf99 }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #050b10; color: #efcf99;
+      overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent }
+    body { position: fixed; inset: 0 }
     canvas { display: block; outline: none; touch-action: none }
     #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center;
       background: radial-gradient(ellipse at 50% 58%, #152932, #050b10 72%); text-align: center }
@@ -15,6 +22,12 @@
     progress::-webkit-progress-bar { background: #334046 }
     progress::-webkit-progress-value { background: #eaca93 }
     p, button { font: 15px system-ui, sans-serif; color: #deceb4 }
+    #tip { margin: 6px 0 0; font-size: 13px; color: #a99f8c }
+    #rotate { position: fixed; inset: 0; z-index: 9; display: none; place-content: center; justify-items: center;
+      gap: 18px; background: #050b10f2; text-align: center; font: 17px system-ui, sans-serif; color: #deceb4 }
+    #rotate i { width: 34px; height: 56px; border: 2px solid #eaca93; border-radius: 7px; animation: turn 2.4s infinite }
+    @keyframes turn { 0%, 30% { transform: none } 60%, 100% { transform: rotate(-90deg) } }
+    @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid } }
     button { border: 1px solid #a17e48; padding: 8px 24px; background: #07141a; cursor: pointer }
   </style>
   <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
@@ -22,20 +35,34 @@
 
 </head>
 <body>
-  <canvas id="canvas" tabindex="0" aria-label="黄金橱窗游戏，回车开始，Esc 暂停"></canvas>
+  <canvas id="canvas" tabindex="0" aria-label="黄金橱窗游戏，回车或轻触开始，Esc 暂停"></canvas>
   <div id="loading" role="status">
     <h1>黄金橱窗</h1>
     <small>THE GILDED SHOWCASE</small>
     <progress aria-label="资源加载进度"></progress>
     <p id="message">正在装配发条…</p>
+    <p id="tip" hidden>请横屏游玩　左侧拖动移动　右侧按钮跳跃和使用工具</p>
     <button hidden onclick="location.reload()">重新加载</button>
     <noscript>请在浏览器中启用 JavaScript。</noscript>
   </div>
+  <div id="rotate" aria-live="polite"><i></i>请将手机横过来<br>横屏游玩效果最佳</div>
   <script src="index.js"></script>
   <script>
     const loading = document.getElementById('loading');
     const bar = loading.querySelector('progress');
     const message = document.getElementById('message');
+    const touchDevice = matchMedia('(pointer: coarse)').matches;
+    document.getElementById('tip').hidden = !touchDevice;
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    // Phones: the first tap after loading asks for fullscreen and a landscape lock where the browser allows it.
+    function immerse() {
+      const root = document.documentElement;
+      const request = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (!request || document.fullscreenElement || document.webkitFullscreenElement) return;
+      Promise.resolve(request.call(root, {navigationUI: 'hide'}))
+        .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+        .catch(() => {});
+    }
     function failed(error) {
       console.error(error);
       bar.hidden = true;
@@ -47,7 +74,7 @@
     (async () => {
       const missing = Engine.getMissingFeatures({threads: false});
       if (missing.length) throw new Error(missing.join(', '));
-      const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20810180,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+      const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20819976,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
       await engine.startGame({
         onProgress(loaded, total) {
           if (total > 0) {
@@ -58,6 +85,7 @@
         }
       });
       loading.remove();
+      if (touchDevice) document.addEventListener('touchend', immerse, {once: true});
       document.getElementById('canvas').focus();
     })().catch(failed);
   </script>
